@@ -7,7 +7,14 @@ const pool = require('./DatabaseConnect'); //database connection
 
 
  const app = express();
- app.use(cors()); 
+ app.use(cors({
+  
+  origin : '*',
+  methods : ['GET','POST','PUT', 'DELETE', 'PATCH'],
+  allowedHeaders : ['Content-Type']
+})); 
+
+
  app.use(express.json());
 
  app.use(express.urlencoded({ extended: true }));
@@ -257,10 +264,15 @@ try{
 
 app.post('/PepsArts/Exhibitions/Register/:id', async (req,res)=>{
     const Exhibition_Id = parseInt(req.params.id,10);
- const {User_Id,Registration_Date,Number_Of_Attendees}= req.body;
+ const {user_id,registration_date,number_of_attendees}= req.body;
 
  try{
    console.log("incoming  data", req.body);
+
+   console.log("user_id:", user_id);
+console.log("registration_date:", registration_date);
+console.log("number_of_attendees:", number_of_attendees);
+
 
    var resEx = await pool.query("Select * From Exhibition WHERE  id = $1 AND  status IN ('Active' ,'Completed' ) ", [Exhibition_Id]);
 
@@ -270,12 +282,12 @@ app.post('/PepsArts/Exhibitions/Register/:id', async (req,res)=>{
    return res.status(404).send({ success : false, message : "Cannot register for Exhibition as it is Completed or currently Active, Please try other Exhibitions!"});
         }
 
-    var result = await pool.query('Select * From Exhibition_Registration where user_id =$1 And exhibition_id = $2',[User_Id,Exhibition_Id]);
+    var result = await pool.query('Select * From Exhibition_Registration where user_id =$1 And exhibition_id = $2',[user_id,Exhibition_Id]);
      if(result.rowCount > 0)
      {
 res.status(400).send("User Already registered!");
      }
-var reg = await pool.query('Insert INTO Exhibition_Registration (exhibition_id, user_id, registration_date, number_of_attendees) values ($1,$2,$3,$4) Returning *',[Exhibition_Id,User_Id,Registration_Date,Number_Of_Attendees]);
+var reg = await pool.query('Insert INTO Exhibition_Registration (exhibition_id, user_id, registration_date, number_of_attendees) values ($1,$2,$3,$4) Returning *',[Exhibition_Id,user_id,registration_date,number_of_attendees]);
       res.status(200).send({ success : true, message : "User Successfully Registered" , user : reg.rows[0]});
  } catch(error)
  {
@@ -724,6 +736,7 @@ app.put('/PepsArts/Exhibitions/Status/:id', async (req,res)=>{
     const {status}= req.body;
 try{
   console.log("Exhibition status incoming data ", req.body);
+  console.log("Exhibition status incoming data id : ", req.params.id);
     const result = await pool.query('UPDATE Exhibition SET status=$1 where id=$2 Returning * ',[status,Id]);
     if (result.rowCount === 0) {
         return res.status(404).json({success : false, message: 'Exhibition not found and failed to update status' });
