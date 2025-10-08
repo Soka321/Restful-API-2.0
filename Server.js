@@ -481,20 +481,24 @@ app.post('/PepsArts/ArtPieces', async (req, res) => {
 
  
 app.put('/PepsArts/ArtPieces/:id', async (req,res)=>{
+
+   
     const Id = req.params.id;
-    const {Title,Description,Estimated_Value,Status,Image_Url,DateCreated,Artist_Id}= req.body;
+    const {Title,Description,Estimated_Value,Status,DateCreated,Artist_Id}= req.body;
 try{
-    const result = await pool.query('UPDATE ArtPiece SET title=$1, description=$2, estimatedValue=$3, status=$4, imgPath=$5, dateCreated =$6 , artist_id=$7 where id=$8',[Title,Description,Estimated_Value,Status,Image_Url,DateCreated,Artist_Id,Id]);
-     res.status(200).send(req.rows[0]);
+  console.log("Incoming Art piece data ", req.body);
+    const result = await pool.query('UPDATE ArtPiece SET title=$1, description = $2, estimated_value = $3, status=$4, date_created =$5 , artist_id=$6 where id=$7',[Title,Description,Estimated_Value,Status,DateCreated,Artist_Id,Id]);
+    
 
      if (result.rowCount === 0) {
         return res.status(400).json({ message: 'ArtPiece not found' });
       }
+       res.status(200).json(result.rows[0]);
 
 }catch(Error)
 {
     res.status(500).send("error adding ArtPiece"); // sending all the rows from table
-    console.error("error with server!");
+    console.error("error with server! updating artpiece");
 }
 
  }); 
@@ -698,19 +702,19 @@ Id : User.id});
 
 //Normal User registration
 app.post('/PepsArts/Register', async (req,res)=>{
-    const {First_Name,Last_Name,Gender,Age,Email,Password,Phone_Number,Role,DateCreated}= req.body;
+    const {first_name,last_name,gender,age,email,phone_number,password,role,datecreated}= req.body;
    
     try{
       console.log("register data ", req.body);
-       var result = await pool.query('Select * From Users where email = $1 ',[Email]);
-        if(result.rows.rowCount > 0)
+       var result = await pool.query('Select * From Users where email = $1 ',[email]);
+        if(result.rowCount > 0)
         {
-   res.send("User Already registered!");
+   res.status(400).send("User Already registered!");
         }
 
         //hashing the password for security
-        const hashPassword = await bcrypt.hash(Password,10);
-   var reg = await pool.query('Insert INTO Users (first_name, last_name, gender, age, email, password, phone_number, role, date_created) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) Returning *',[First_Name,Last_Name,Gender,Age,Email,hashPassword,Phone_Number,Role,DateCreated]);
+        //const hashPassword = await bcrypt.hash(password,10);
+   var reg = await pool.query('Insert INTO Users (first_name, last_name, gender, age, email, password, phone_number, role, datecreated) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) Returning *',[first_name,last_name,gender,age,email,password,phone_number,role,datecreated]);
          res.status(200).send({ success : true, message : "User Successfully Registered" , user : reg.rows[0]});
     } catch(error)
     {
